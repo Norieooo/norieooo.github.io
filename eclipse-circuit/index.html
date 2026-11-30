@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101219">
+  <meta name="description" content="《星蚀回路》是一款回合制太空闯关小游戏。躲开下一次脉冲，收集晶核，穿越不断失稳的空间站。">
+  <title>星蚀回路 · 未名</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./game.css">
+  <script src="./engine.js" defer></script>
+  <script src="./game.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到游戏</a>
+  <header class="top-bar">
+    <div class="shell top-inner">
+      <a class="home-link" href="../" aria-label="返回未名首页"><span aria-hidden="true">✳</span> 未名</a>
+      <div class="top-actions">
+        <button class="quiet-button" type="button" id="sound" aria-pressed="false">音效关</button>
+        <button class="quiet-button" type="button" id="help" aria-haspopup="dialog">玩法</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell" id="main">
+    <div class="intro">
+      <div class="intro-title">
+        <p class="wordmark"><span class="orbit-icon" aria-hidden="true"></span> ECLIPSE CIRCUIT</p>
+        <h1>星蚀回路</h1>
+        <p class="intro-copy">回收晶核，在空间站失稳前撤离。</p>
+      </div>
+      <div class="mode-picker">
+        <div class="mode-switch" role="group" aria-label="选择游戏模式">
+          <button type="button" data-mode="expedition" aria-pressed="true">随机远征</button>
+          <button type="button" data-mode="daily" aria-pressed="false">每日挑战</button>
+        </div>
+        <p id="mode-note">每次开局生成全新的路线。</p>
+      </div>
+    </div>
+
+    <div class="console">
+      <section class="stage panel" aria-label="游戏区">
+        <div class="stage-bar">
+          <div class="sector-heading">
+            <span class="station-mark" aria-hidden="true"></span>
+            <h2 id="sector">扇区 01 · 外环</h2>
+          </div>
+          <div class="stage-actions">
+            <span class="countdown">失稳倒计时 <strong id="time-left">—</strong></span>
+            <button type="button" class="quiet-button pause" id="pause" disabled>暂停</button>
+          </div>
+        </div>
+        <div class="compact-hud">
+          <span><i class="mini-health" aria-hidden="true"></i> 完整度 <strong id="compact-health">3/3</strong></span>
+          <span><i class="mini-crystal" aria-hidden="true"></i> 晶核 <strong id="compact-loot">0/3</strong></span>
+          <span>分数 <strong id="compact-score">0</strong></span><span class="compact-shield" id="compact-shield" hidden></span>
+        </div>
+        <div class="field">
+          <div class="tile-grid" id="board" role="img" aria-label="空间站棋盘" tabindex="-1" aria-describedby="status"></div>
+          <div class="cover" id="cover" data-style="lobby">
+            <div class="cover-inner">
+              <h2 id="cover-title">准备出发</h2>
+              <p id="cover-copy">每次行动都会触发红格里的脉冲。收集足够的晶核，找到撤离点。</p>
+              <div class="cover-actions" id="cover-actions"></div>
+            </div>
+          </div>
+        </div>
+        <div class="stage-footer">
+          <div class="legend" aria-label="棋盘图例">
+            <span><i class="legend-crystal" aria-hidden="true"></i>晶核</span>
+            <span><i class="legend-danger" aria-hidden="true"></i>预警区</span>
+            <span><i class="legend-exit" aria-hidden="true"></i>撤离点</span>
+          </div>
+          <span class="exit-status" id="exit-status">撤离点未解锁</span>
+        </div>
+        <p id="status" class="play-status" role="status" aria-live="polite">选择模式，开始远征。</p>
+      </section>
+
+      <section class="touch-controls" aria-label="触屏控制">
+        <div class="dpad" role="group" aria-label="移动方向">
+          <button type="button" data-action="up" aria-label="向上移动">↑</button>
+          <button type="button" data-action="left" aria-label="向左移动">←</button>
+          <button type="button" data-action="down" aria-label="向下移动">↓</button>
+          <button type="button" data-action="right" aria-label="向右移动">→</button>
+        </div>
+        <div class="touch-actions">
+          <button type="button" id="touch-dash" aria-pressed="false">冲刺</button>
+          <button type="button" data-action="wait">等待</button>
+        </div>
+      </section>
+
+      <aside class="side" aria-label="远征状态">
+        <section class="panel telemetry">
+          <div class="panel-heading"><h2>远征状态</h2><span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
+          <div class="score">
+            <span>当前分数</span>
+            <strong id="score">0</strong>
+          </div>
+          <div class="meter-row">
+            <div><span>机体完整度</span><strong id="health-count">3 / 3</strong></div>
+            <div class="meter health-meter" id="health-meter" aria-hidden="true"></div>
+            <p class="shield" id="shield" hidden></p>
+          </div>
+          <div class="meter-row">
+            <div><span>晶核回收</span><strong id="loot-count">0 / 3</strong></div>
+            <div class="meter loot-meter" id="loot-meter" aria-hidden="true"></div>
+          </div>
+        </section>
+
+        <section class="panel ability">
+          <div class="panel-heading"><h2>冲刺</h2><span class="charge" id="charge">就绪</span></div>
+          <p id="dash-note">一次跨过 2 格，只在落点判定脉冲。</p>
+          <button class="outline-button" type="button" id="dash" aria-pressed="false" disabled>
+            <span id="dash-label">准备冲刺</span><kbd>Space</kbd>
+          </button>
+        </section>
+
+        <section class="panel records">
+          <div class="panel-heading"><h2>个人纪录</h2></div>
+          <dl>
+            <div><dt>最高分</dt><dd id="best-score">0</dd></div>
+            <div><dt>已撤离扇区</dt><dd id="best-depth">0</dd></div>
+          </dl>
+          <div class="module-list" id="module-list" hidden>
+            <h3>已安装模块</h3>
+            <ul id="module-items"></ul>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <div class="keyboard-guide" aria-label="键盘快捷键">
+      <span><kbd>W A S D</kbd> / <kbd>↑ ↓ ← →</kbd> 移动</span>
+      <span><kbd>Space</kbd> 切换冲刺</span>
+      <span><kbd>Enter</kbd> 等待</span>
+      <span><kbd>Esc</kbd> 暂停</span>
+    </div>
+    <noscript><p>请开启 JavaScript 后游玩《星蚀回路》。</p></noscript>
+  </main>
+
+  <dialog id="help-dialog" aria-labelledby="help-title">
+    <div class="help-inner">
+      <div class="help-heading"><h2 id="help-title">怎么玩</h2><button class="quiet-button" type="button" id="close-help" autofocus>关闭</button></div>
+      <ol class="rules">
+        <li><strong>回收晶核</strong><span>方向键、WASD 或屏幕方向键走一格。点棋盘上的相邻格也可以移动。</span></li>
+        <li><strong>避开预警区</strong><span>每次移动或等待后，红色斜纹格会受到脉冲。只有行动结束时站在红格才会受伤。</span></li>
+        <li><strong>算好冲刺</strong><span>按空格或点「冲刺」后选方向。至少需要两格畅通，冲刺后等待冷却。可按 Shift 加方向键直接冲刺。</span></li>
+        <li><strong>赶在失稳前撤离</strong><span>攒够晶核后进入亮起的撤离点，修复 1 点完整度并选一个升级。多收晶核、提早撤离都能加分。</span></li>
+      </ol>
+      <p class="help-note">每日挑战按北京时间更新。同一天的关卡地图相同。进度和个人纪录保存在这一浏览器。</p>
+    </div>
+  </dialog>
+</body>
+</html>

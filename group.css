@@ -40,3 +40,10 @@
 @media (max-width: 380px) {
   .studio-feature-copy > span, .studio-feature-action { font-size: .8125rem; }
 }
+
+.studio-feature--game { margin-top: 12px; }
+.studio-feature--game .studio-feature-mark {
+  height: 25px;
+  border-radius: 50%;
+  box-shadow: inset -8px 0 var(--muted);
+}
