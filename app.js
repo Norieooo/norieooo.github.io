@@ -162,6 +162,6 @@
         });
       });
     }, { rootMargin: '-20% 0px -55% 0px', threshold: 0 });
-    ['home', 'collection', 'about'].forEach(id => observer.observe(document.getElementById(id)));
+    ['home', 'games', 'collection', 'about'].forEach(id => observer.observe(document.getElementById(id)));
   }
 })();

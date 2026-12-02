@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1214">
+  <meta name="description" content="余烬防线是一款五路线塔防游戏。在废弃矿区部署六种防御设施，守住最后的反应堆。">
+  <title>余烬防线 · EMBER FRONT</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./game.css">
+  <script src="./engine.js" defer></script>
+  <script src="./art.js" defer></script>
+  <script src="./game.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="frame topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><span></span></span>
+        <div><h1>余烬防线</h1><span class="wordmark">EMBER FRONT</span></div>
+      </div>
+      <nav class="top-actions" aria-label="游戏导航">
+        <a class="button subtle" href="../">返回首页</a>
+        <button id="sound" class="button subtle" type="button" aria-pressed="false">音效关</button>
+        <button id="help" class="button outline" type="button">作战手册</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="frame command">
+    <div class="hud" role="group" aria-label="战场状态">
+      <div class="stat stat-energy">
+        <span class="stat-icon" aria-hidden="true">ϟ</span>
+        <div class="stat-copy"><span class="stat-label">可用能量</span><strong class="stat-value" id="energy">280</strong></div>
+        <span id="income" class="stat-note">每 3.25 秒 +8</span>
+      </div>
+      <div class="stat stat-reactor">
+        <span class="stat-icon" aria-hidden="true">◇</span>
+        <div class="stat-copy"><span class="stat-label">反应堆耐久</span><strong class="stat-value"><span id="core">8</span><span id="core-max" class="stat-total"> / 8</span></strong></div>
+        <div id="core-meter" class="core-meter" aria-hidden="true"></div>
+      </div>
+      <div class="stat stat-wave">
+        <span class="stat-icon" aria-hidden="true">≋</span>
+        <div class="stat-copy"><span class="stat-label">入侵波次</span><strong class="stat-value"><span id="wave">01</span><span id="wave-total" class="stat-total"> / 12</span></strong></div>
+        <span id="wave-note" class="stat-note">待出击</span>
+      </div>
+    </div>
+
+    <div class="layout">
+      <section class="battle-panel" aria-labelledby="field-title">
+        <header class="field-header">
+          <div class="field-heading">
+            <span class="phase-label" id="phase-label" data-state="idle">待命</span>
+            <h2 id="field-title">玄武岩矿区</h2>
+          </div>
+          <div class="field-actions">
+            <button id="speed" class="button compact" type="button" aria-label="切换作战速度" aria-pressed="false" disabled>1×</button>
+            <button id="pause" class="button compact" type="button" disabled>暂停</button>
+            <button id="restart" class="button compact" type="button" hidden>重开</button>
+          </div>
+        </header>
+        <div class="field" id="field" data-active="false">
+          <canvas id="battle" aria-hidden="true"></canvas>
+          <div id="tiles" class="tile-grid" role="grid" aria-label="布防网格" aria-describedby="field-guide" hidden></div>
+          <section id="briefing" class="briefing" aria-labelledby="brief-title">
+            <div class="briefing-body">
+              <span class="mission">矿区前哨 K-17</span>
+              <h2 id="brief-title">守住最后的<br>反应堆</h2>
+              <p>异兽正从五条矿道逼近。架设炮塔，让前哨的灯继续亮着。</p>
+              <div class="briefing-actions">
+                <button class="button primary" id="begin" type="button">进入布防</button>
+                <button class="button outline" id="fresh" type="button" hidden>新任务</button>
+              </div>
+            </div>
+          </section>
+          <section id="overlay" class="overlay" aria-labelledby="overlay-title" hidden>
+            <div class="overlay-card">
+              <span id="overlay-kicker" class="mission"></span>
+              <h2 id="overlay-title" tabindex="-1"></h2>
+              <p id="overlay-copy"></p>
+              <div id="overlay-actions" class="overlay-actions"></div>
+            </div>
+          </section>
+        </div>
+        <div class="field-footer">
+          <p id="field-guide">敌人从右侧进入。部署防御，保护左侧反应堆。</p>
+          <div class="field-commands">
+            <div id="inspect-actions" class="inspect-actions" hidden>
+              <button class="button outline" id="upgrade" type="button">升级</button>
+              <button class="button compact" id="sell" type="button">回收</button>
+            </div>
+            <button id="launch" class="button primary" type="button" hidden>启动第 1 波</button>
+          </div>
+        </div>
+        <p id="announcer" class="sr-only" role="status" aria-live="polite"></p>
+      </section>
+
+      <aside class="operations" aria-label="作战指挥">
+        <section id="settings" class="panel">
+          <h2>任务设置</h2>
+          <fieldset>
+            <legend>游戏模式</legend>
+            <div class="segments two">
+              <label><input name="mode" type="radio" value="campaign" checked><span>战役</span></label>
+              <label><input name="mode" type="radio" value="endless"><span>无尽</span></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>难度</legend>
+            <div class="segments three">
+              <label><input name="difficulty" type="radio" value="scout"><span>巡防</span></label>
+              <label><input name="difficulty" type="radio" value="standard" checked><span>坚守</span></label>
+              <label><input name="difficulty" type="radio" value="blackout"><span>断电</span></label>
+            </div>
+          </fieldset>
+          <p id="settings-detail" class="panel-detail">12 波攻势。每条防线有一次应急闸。</p>
+        </section>
+
+        <section id="intel" class="panel" hidden>
+          <header class="panel-heading"><h2 id="intel-title">攻势预报</h2><span class="intel-total" id="intel-total"></span></header>
+          <div id="lane-pips" class="lane-pips" aria-label="各路线敌人数量"></div>
+          <ul id="enemy-mix" class="enemy-mix" aria-label="敌军组成"></ul>
+          <p id="tech-log" class="tech-log" hidden></p>
+        </section>
+
+        <section id="inspection" class="panel inspect-panel">
+          <header class="panel-heading"><h2 id="inspect-title">布防建议</h2><span id="inspect-loc" class="intel-total"></span></header>
+          <p id="inspect-copy" class="panel-detail">优先覆盖预报里的路线。留一点能量给临时补塔，或用装甲墙拖住敌人。</p>
+          <p id="inspect-stats" class="inspect-stats" hidden></p>
+        </section>
+
+        <section class="panel record">
+          <div><h2>本机纪录</h2><p id="record-mode" class="panel-detail">战役 · 坚守</p></div>
+          <div class="record-value"><strong id="record-wave">—</strong><span id="record-caption">最高波次</span></div>
+        </section>
+      </aside>
+
+      <section class="armory" aria-labelledby="armory-title">
+        <header class="armory-header">
+          <h2 id="armory-title">布防模块</h2>
+          <p>选中模块，再点空地</p>
+        </header>
+        <div id="arsenal" class="arsenal" role="group" aria-label="可部署的防御设施"></div>
+      </section>
+    </div>
+
+    <footer class="shortcuts" aria-label="键盘快捷键">
+      <span><kbd>1</kbd>–<kbd>6</kbd> 选择模块</span>
+      <span><kbd>方向键</kbd> 移动格子焦点</span>
+      <span><kbd>空格</kbd> 暂停</span>
+      <span><kbd>Esc</kbd> 取消选择</span>
+    </footer>
+    <noscript><p class="notice">请开启 JavaScript 以运行游戏。</p></noscript>
+  </main>
+
+  <dialog id="manual" aria-labelledby="manual-title">
+    <div class="dialog-heading"><h2 id="manual-title">作战手册</h2><button class="button compact" id="close-help" type="button">关闭</button></div>
+    <div class="manual-copy">
+      <section><h3>布防与开战</h3><p>看攻势预报，选择要守的路线。点选模块，再点空地部署。准备好以后，启动这一波。开战时仍可建造和升级。</p></section>
+      <section><h3>能量与导能格</h3><p>反应堆、储能井和击败敌人都能补充能量。青色导能格让炮塔的攻击间隔缩短 15%，储能井多发电，装甲墙更耐久。</p></section>
+      <section><h3>升级与应急闸</h3><p>点选已有设施可升级到三级，或回收 55% 的投入。敌人越过左端时，应急闸会清空该路线，每路只能触发一次。断电难度没有应急闸。</p></section>
+      <section><h3>重甲与首领</h3><p>铁壳和熔核泰坦能大幅抵消脉冲炮伤害。用电弧塔或震荡炮打重甲。泰坦每隔六波出现，还会往相邻路线派出疾行者。</p></section>
+      <section><h3>研究与任务目标</h3><p>每守住三波可选一项研究。战役守满 12 波即胜利，无尽会持续加压。</p></section>
+      <section><h3>操作与进度</h3><p>键盘 1–6 选择模块，方向键移动格子焦点，Enter 在格子上确认，空格暂停，Esc 取消选择。进度和纪录保存在当前浏览器。</p></section>
+    </div>
+  </dialog>
+
+  <dialog id="restart-dialog" aria-labelledby="restart-title">
+    <div class="dialog-heading"><h2 id="restart-title">开始新任务？</h2></div>
+    <p>当前任务的存档会被新的布防替换。</p>
+    <div class="dialog-actions"><button id="cancel-restart" class="button outline" type="button">继续当前任务</button><button id="confirm-restart" class="button primary" type="button">开始新任务</button></div>
+  </dialog>
+</body>
+</html>
